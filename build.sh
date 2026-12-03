@@ -3,6 +3,7 @@
 #
 #   ./build.sh         빌드 + 설치
 #   ./build.sh --zip   빌드 + 설치 + 배포용 zip 생성 (GitHub Release 업로드용)
+#   ./build.sh test    자체 테스트
 #
 # Apple Silicon과 Intel 맥 모두에서 실행되는 Universal 앱으로 만든다.
 # (iCloud 폴더 안에서 codesign 하면 확장 속성 때문에 실패하는 경우가 있어 빌드/번들은 밖에서 만든다)
@@ -14,6 +15,13 @@ BUILD_DIR="$HOME/Library/Caches/PadMac-build"
 APP="$HOME/Applications/PadMac.app"
 
 mkdir -p "$BUILD_DIR"
+
+# ./build.sh test : 설정 로직 자체 테스트만 실행 (설치된 앱은 건드리지 않는다)
+if [[ "${1:-}" == "test" ]]; then
+    swiftc -swift-version 5 Sources/PadMac/Config.swift Tests/main.swift -o "$BUILD_DIR/selftest"
+    exec "$BUILD_DIR/selftest"
+fi
+
 for ARCH in arm64 x86_64; do
     echo "빌드 중: $ARCH"
     swiftc -O -swift-version 5 -target "$ARCH-apple-macosx13.0" \
