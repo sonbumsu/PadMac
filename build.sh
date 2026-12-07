@@ -26,7 +26,7 @@ for ARCH in arm64 x86_64; do
     echo "빌드 중: $ARCH"
     swiftc -O -swift-version 5 -target "$ARCH-apple-macosx13.0" \
         -framework AppKit -framework GameController -framework SwiftUI \
-        Sources/PadMac/*.swift -o "$BUILD_DIR/PadMac-$ARCH"
+        Sources/PadMac/*.swift Vendor/LighthouseSDK/*.swift -o "$BUILD_DIR/PadMac-$ARCH"
 done
 lipo -create "$BUILD_DIR/PadMac-arm64" "$BUILD_DIR/PadMac-x86_64" -output "$BUILD_DIR/PadMac"
 

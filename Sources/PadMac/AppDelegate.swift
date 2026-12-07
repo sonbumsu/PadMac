@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let store = ConfigStore()
     private var statusItem: NSStatusItem!
     private var settingsWindow: NSWindow?
+    /// 실행할 때 조용히 확인해서 찾은 새 버전 (있으면 메뉴 맨 위에 보여 준다)
+    private var availableRelease: ReleaseInfo?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -19,6 +21,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         engine.onChange = { [weak self] in self?.updateIcon() }
         engine.start()
         updateIcon()
+
+        // 등대: 실행 기록·크래시 수집을 시작하고, 새 버전이 있는지 조용히 확인한다.
+        Updates.start()
+        Task { @MainActor [weak self] in
+            self?.availableRelease = try? await Lighthouse.checkForUpdate()
+        }
 
         // 처음 실행 시 손쉬운 사용 권한 요청 창 표시
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
@@ -47,6 +55,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
 
         let name = engine.controller?.vendorName ?? "연결된 컨트롤러 없음"
+        if let release = availableRelease {
+            let item = NSMenuItem(title: "⬆️ 새 버전 \(release.version) 내려받기…",
+                                  action: #selector(showAvailableRelease), keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+            menu.addItem(.separator())
+        }
+
         menu.addItem(withTitle: "🎮 \(name)", action: nil, keyEquivalent: "")
 
         if !AXIsProcessTrusted() {
@@ -78,6 +94,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        let update = NSMenuItem(title: "업데이트 확인…", action: #selector(checkForUpdates), keyEquivalent: "")
+        update.target = self
+        menu.addItem(update)
+
+        let stats = NSMenuItem(title: "익명 사용 통계 보내기", action: #selector(toggleCollection), keyEquivalent: "")
+        stats.target = self
+        stats.state = Lighthouse.isCollectionEnabled ? .on : .off
+        stats.toolTip = "실행 기록과 크래시 정보를 익명으로 보내 PadMac을 고치는 데 써요. 끄면 쌓인 기록도 지워요."
+        menu.addItem(stats)
+
+        menu.addItem(.separator())
+
         let quit = NSMenuItem(title: "PadMac 종료", action: #selector(NSApplication.terminate(_:)),
                               keyEquivalent: "q")
         menu.addItem(quit)
@@ -85,6 +113,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleEnabled() { engine.enabled.toggle() }
     @objc private func toggleInvert() { store.config.invertScroll.toggle() }
+    @objc private func toggleCollection() { Lighthouse.isCollectionEnabled.toggle() }
+
+    @objc private func showAvailableRelease() {
+        if let release = availableRelease { Updates.presentNewVersion(release) }
+    }
+
+    @objc private func checkForUpdates() {
+        Task { @MainActor [weak self] in
+            do {
+                if let release = try await Lighthouse.checkForUpdate() {
+                    self?.availableRelease = release
+                    Updates.presentNewVersion(release)
+                } else {
+                    self?.availableRelease = nil
+                    Updates.presentUpToDate()
+                }
+            } catch {
+                Updates.presentCheckFailed(error)
+            }
+        }
+    }
 
     @objc private func openSettings() {
         if settingsWindow == nil {

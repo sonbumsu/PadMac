@@ -107,6 +107,8 @@ pkill -x PadMac; open ~/Applications/PadMac.app
 - `Sources/PadMac/SettingsView.swift` — 버튼 설정 창 (SwiftUI)
 - `Sources/PadMac/Synth.swift` — CGEvent로 마우스/스크롤/키 이벤트 생성
 - `Sources/PadMac/AppDelegate.swift` — 메뉴바 아이콘과 메뉴
+- `Sources/PadMac/Updates.swift` — 새 버전 확인·익명 사용 통계 ([등대](https://github.com/sonbumsu/Deungdae) 연동)
+- `Vendor/LighthouseSDK/` — 등대 SDK 복사본 (`tools/update-lighthouse.sh`로 갱신, 직접 고치지 않음)
 - `build.sh` — `swiftc`로 arm64·x86_64 컴파일 후 Universal `.app` 번들 생성 및 ad-hoc 서명
 
 ## 아이콘 다시 만들기
@@ -119,6 +121,15 @@ swiftc -O tools/make_icons.swift -o /tmp/make_icons && /tmp/make_icons
 ```
 
 `assets/logo.png`(README 로고), `assets/AppIcon.icns`(앱 아이콘), `assets/MenuBarIcon.png`(메뉴바 아이콘)가 새로 만들어집니다.
+
+## 새 버전 알림과 익명 사용 통계
+
+PadMac은 직접 운영하는 서버([등대](https://github.com/sonbumsu/Deungdae))로 아래 정보만 보냅니다.
+
+- 새 버전 확인: 지금 버전, 칩 종류 (실행할 때와 메뉴의 **업데이트 확인…**)
+- 익명 사용 통계: 앱을 처음 켤 때 만드는 무작위 설치 ID, 앱·macOS 버전, 칩 종류, 실행 시각, 크래시 정보(macOS가 모아 주는 MetricKit 진단)
+
+이름·이메일·IP 기반 위치·화면·입력 내용은 보내지 않습니다. 메뉴의 **익명 사용 통계 보내기**를 끄면 더 보내지 않고, 보내지 못하고 쌓여 있던 기록과 설치 ID도 지웁니다.
 
 ## 라이선스
 
