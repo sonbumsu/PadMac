@@ -22,11 +22,18 @@ if [[ "${1:-}" == "test" ]]; then
     exec "$BUILD_DIR/selftest"
 fi
 
+# iCloud가 동기화하며 소스 파일을 건드리면 swiftc가 "modified during the build"로 멈추므로,
+# 소스를 iCloud 밖으로 복사해서 컴파일한다.
+SRC="$BUILD_DIR/src"
+rm -rf "$SRC"
+mkdir -p "$SRC"
+cp Sources/PadMac/*.swift Vendor/LighthouseSDK/*.swift "$SRC/"
+
 for ARCH in arm64 x86_64; do
     echo "빌드 중: $ARCH"
     swiftc -O -swift-version 5 -target "$ARCH-apple-macosx13.0" \
         -framework AppKit -framework GameController -framework SwiftUI \
-        Sources/PadMac/*.swift Vendor/LighthouseSDK/*.swift -o "$BUILD_DIR/PadMac-$ARCH"
+        "$SRC"/*.swift -o "$BUILD_DIR/PadMac-$ARCH"
 done
 lipo -create "$BUILD_DIR/PadMac-arm64" "$BUILD_DIR/PadMac-x86_64" -output "$BUILD_DIR/PadMac"
 
