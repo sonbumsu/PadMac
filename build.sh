@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="0.1.0"
+VERSION="${VERSION:-0.1.0}"   # 릴리스 워크플로는 태그의 버전을 넘긴다
 BUILD_DIR="$HOME/Library/Caches/PadMac-build"
 APP="$HOME/Applications/PadMac.app"
 
